@@ -142,6 +142,7 @@ in
         };
         battery = {
           format = "{icon}  {capacity}%";
+          format-charging = "󰂄  {capacity}%";
           format-icons = [ "󰁺" "󰁼" "󰁾" "󰂀" "󰁹" ];
           states = { warning = 30; critical = 15; };
         };
