@@ -29,7 +29,9 @@
 
     walker = {
       url = "github:abenz1267/walker";
-      inputs.nixpkgs.follows = "nixpkgs";
+      # elephant (walker's backend) needs buildGo127Module, which only exists in
+      # unstable — stable nixpkgs-25.11 tops out at Go 1.26.
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
 
     astal = {

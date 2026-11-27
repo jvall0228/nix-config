@@ -14,8 +14,7 @@
     rustup
     unstable.claude-code
     unstable.codex
-    unstable.gemini-cli
-    unstable.opencode
+    unstable.pi-coding-agent
     doctl
   ];
 }
