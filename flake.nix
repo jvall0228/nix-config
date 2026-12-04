@@ -59,6 +59,13 @@
         inherit system;
         config.allowUnfree = true;
       };
+      faTests = system:
+        let pkgs = nixpkgs.legacyPackages.${system}; in
+        pkgs.runCommand "fleet-admin-fa-tests" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+          cp ${./modules/shared/fleet-admin}/{fa.py,test_fa.py,ops.nix} .
+          python3 -m unittest -v test_fa
+          touch $out
+        '';
       hmConfig = system: { headless ? false }: {
         home-manager = {
           useGlobalPkgs = true;
@@ -114,11 +121,30 @@
         ];
       };
 
+      # Homelab admin VM (Proxmox), the later home of the fa broker (your Mac
+      # runs it for now). No home-manager: it only runs the broker and the
+      # agent user. See docs/fleet-admin.md.
+      nixosConfigurations.fleet-admin = let system = "x86_64-linux"; in nixpkgs.lib.nixosSystem {
+        specialArgs = { inherit inputs user; unstable = unstableFor system; };
+        modules = [
+          { nixpkgs.hostPlatform = system; }
+          disko.nixosModules.disko
+          ./hosts/fleet-admin/default.nix
+          ./hosts/fleet-admin/disko.nix
+          ./modules/shared/nix.nix
+          ./modules/nixos/fleet-admin.nix
+        ];
+      };
+
       # ── Checks ─────────────────────────────────────────────
       checks.x86_64-linux.thinkpad =
         self.nixosConfigurations.thinkpad.config.system.build.toplevel;
       checks.x86_64-linux.do-nixbox =
         self.nixosConfigurations.do-nixbox.config.system.build.toplevel;
+      checks.x86_64-linux.fleet-admin =
+        self.nixosConfigurations.fleet-admin.config.system.build.toplevel;
+      # Unit tests for the fa broker (fake provider on loopback, no network).
+      checks.x86_64-linux.fleet-admin-fa = faTests "x86_64-linux";
 
       # ── Darwin hosts ────────────────────────────────────────
       darwinConfigurations.macbook-pro = let system = "aarch64-darwin"; in nix-darwin.lib.darwinSystem {
@@ -128,6 +154,7 @@
           ./hosts/macbook-pro/default.nix
           ./modules/shared/nix.nix
           ./modules/darwin/core.nix
+          ./modules/darwin/fleet-admin.nix
           stylix.darwinModules.stylix
           ./modules/darwin/stylix.nix
 
@@ -139,8 +166,10 @@
       # ── Checks ─────────────────────────────────────────────
       checks.aarch64-darwin.macbook-pro =
         self.darwinConfigurations.macbook-pro.system;
+      checks.aarch64-darwin.fleet-admin-fa = faTests "aarch64-darwin";
 
       # TODO: Add nixosConfigurations.proxmox-vm (skip nvidia/hyprland/power, use headless hmConfig)
+      #       (fleet-admin is a Proxmox VM too, but deliberately minimal and without home-manager)
       # TODO: Add homeConfigurations for standalone home-manager (Arch)
     };
 }
