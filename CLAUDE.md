@@ -9,8 +9,9 @@ A flake-based Nix configuration repo managing multiple machines. Targets a Think
 - `flake.nix` — Entry point. Defines all host configurations and inputs.
 - `hosts/<name>/` — Per-machine config. Each host has `default.nix`, `hardware-configuration.nix`, and optionally `disko.nix`.
 - `modules/shared/` — Nix settings shared across NixOS and Darwin.
-- `modules/nixos/` — NixOS-specific system modules (core, audio, nvidia, hyprland, power, stylix, greetd, agent-context).
-- `modules/darwin/` — Darwin-specific system modules (system.defaults, homebrew, stylix).
+- `modules/nixos/` — NixOS-specific system modules (core, audio, nvidia, hyprland, power, stylix, greetd, agent-context, fleet-admin).
+- `modules/darwin/` — Darwin-specific system modules (system.defaults, homebrew, stylix, fleet-admin).
+- `modules/shared/fleet-admin/` + `hosts/fleet-admin/` — Read-only admin API broker (`fa`) for agents: on the Mac now, a homelab VM later. Tokens and site details never go in this repo. See `docs/fleet-admin.md`.
 - `home/` — home-manager config. `common/` is cross-platform, `linux/` is Linux-specific, `darwin/` is macOS-specific.
 - `home/linux/` — Hyprland, waybar, AGS, rofi, walker, hyprlock, wlogout, swaync, starship, wallpaper, capture, agent-status daemon, desktop apps.
 - `home/darwin/` — Aerospace tiling WM, zsh config.
