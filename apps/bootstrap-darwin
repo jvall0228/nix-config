@@ -64,9 +64,12 @@ echo "Running first nix-darwin activation..."
 echo "This will take 15-25 minutes on first run (downloading all packages)."
 echo ""
 cd "$REPO_DIR"
-nix run nix-darwin/nix-darwin-25.11#darwin-rebuild -- switch --flake ".#$HOST"
+# nix-darwin 25.11 activates as root, and the official installer doesn't turn on
+# flakes yet (modules/shared/nix.nix does that from the first switch onward).
+sudo nix --extra-experimental-features 'nix-command flakes' \
+  run nix-darwin/nix-darwin-25.11#darwin-rebuild -- switch --flake ".#$HOST"
 
 echo ""
 echo "=== Bootstrap complete! ==="
-echo "Subsequent rebuilds: bash apps/build-switch-darwin"
+echo "Subsequent rebuilds: bash apps/build-switch-darwin $HOST"
 echo "Open a new terminal to get the full environment."
