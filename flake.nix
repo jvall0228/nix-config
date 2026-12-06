@@ -50,6 +50,15 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Hermes Agent (Nous Research), for the Mac mini. Pinned to a release tag;
+    # bump the tag to upgrade. Keeps its own nixpkgs on purpose: its uv2nix
+    # Python build is tested against that one. Its home-manager input is only
+    # for its own checks, so share ours.
+    hermes-agent = {
+      url = "github:NousResearch/hermes-agent/v0.23.6";
+      inputs.home-manager.follows = "home-manager";
+    };
+
   };
 
   outputs = { self, nixpkgs, nixpkgs-unstable, home-manager, nixos-hardware, disko, lanzaboote, stylix, walker, ags, astal, nix-darwin, ... }@inputs:
@@ -154,6 +163,7 @@
           ./hosts/macbook-pro/default.nix
           ./modules/shared/nix.nix
           ./modules/darwin/core.nix
+          ./modules/darwin/workstation.nix
           ./modules/darwin/fleet-admin.nix
           stylix.darwinModules.stylix
           ./modules/darwin/stylix.nix
@@ -163,9 +173,27 @@
         ];
       };
 
+      # Mac mini: always-on Hermes Agent box (docs/mac-mini-hermes.md).
+      darwinConfigurations.mac-mini = let system = "aarch64-darwin"; in nix-darwin.lib.darwinSystem {
+        specialArgs = { inherit inputs user; unstable = unstableFor system; };
+        modules = [
+          { nixpkgs.hostPlatform = system; }
+          ./hosts/mac-mini/default.nix
+          ./modules/shared/nix.nix
+          ./modules/darwin/core.nix
+          ./modules/darwin/server.nix
+          ./modules/darwin/hermes.nix
+
+          home-manager.darwinModules.home-manager
+          (hmConfig system { headless = true; })
+        ];
+      };
+
       # ── Checks ─────────────────────────────────────────────
       checks.aarch64-darwin.macbook-pro =
         self.darwinConfigurations.macbook-pro.system;
+      checks.aarch64-darwin.mac-mini =
+        self.darwinConfigurations.mac-mini.system;
       checks.aarch64-darwin.fleet-admin-fa = faTests "aarch64-darwin";
 
       # TODO: Add nixosConfigurations.proxmox-vm (skip nvidia/hyprland/power, use headless hmConfig)

@@ -2,7 +2,7 @@
 
 ## What This Is
 
-A flake-based Nix configuration repo managing multiple machines. Targets a ThinkPad P15v Gen 3 (NixOS/Hyprland) and a MacBook Pro (Darwin/Aerospace).
+A flake-based Nix configuration repo managing multiple machines. Targets a ThinkPad P15v Gen 3 (NixOS/Hyprland), a MacBook Pro (Darwin/Aerospace) and a Mac mini (Darwin, headless, runs Hermes Agent).
 
 ## Repo Layout
 
@@ -10,11 +10,11 @@ A flake-based Nix configuration repo managing multiple machines. Targets a Think
 - `hosts/<name>/` — Per-machine config. Each host has `default.nix`, `hardware-configuration.nix`, and optionally `disko.nix`.
 - `modules/shared/` — Nix settings shared across NixOS and Darwin.
 - `modules/nixos/` — NixOS-specific system modules (core, audio, nvidia, hyprland, power, stylix, greetd, agent-context, fleet-admin).
-- `modules/darwin/` — Darwin-specific system modules (system.defaults, homebrew, stylix, fleet-admin).
+- `modules/darwin/` — Darwin-specific system modules. `core.nix` is the base every Mac gets; add `workstation.nix` (desktop defaults, Touch ID sudo, casks) for a laptop or `server.nix` (never sleep, restart after power loss, SSH, Tailscale) for an always-on Mac. Also `stylix.nix`, `fleet-admin.nix`, and `hermes.nix` (Hermes Agent gateway as a boot-time LaunchDaemon under its own user; see `docs/mac-mini-hermes.md`).
 - `modules/shared/fleet-admin/` + `hosts/fleet-admin/` — Read-only admin API broker (`fa`) for agents: on the Mac now, a homelab VM later. Tokens and site details never go in this repo. See `docs/fleet-admin.md`.
 - `home/` — home-manager config. `common/` is cross-platform, `linux/` is Linux-specific, `darwin/` is macOS-specific.
 - `home/linux/` — Hyprland, waybar, AGS, rofi, walker, hyprlock, wlogout, swaync, starship, wallpaper, capture, agent-status daemon, desktop apps.
-- `home/darwin/` — Aerospace tiling WM, zsh config.
+- `home/darwin/` — Aerospace tiling WM (skipped when `headless`), zsh config.
 - `home/common/` — Shell, git, neovim, kitty, tmux, fastfetch, dev-tools.
 - `apps/` — Shell scripts for common operations (run directly with `bash apps/<name>`).
 - `assets/` — Wallpapers and static assets.
@@ -30,6 +30,7 @@ A flake-based Nix configuration repo managing multiple machines. Targets a Think
 - `walker` — application launcher.
 - `ags` / `astal` — shell widgets (AGS v3 with Astal library).
 - `nix-darwin` — macOS system management (nix-darwin-25.11).
+- `hermes-agent` — Hermes Agent package and Home Manager module, pinned to a release tag; keeps its own nixpkgs, shares our home-manager.
 
 ## Conventions
 
@@ -87,8 +88,8 @@ All `sudo` commands are passwordless for the wheel-group user.
 ## Agent Workflow (Darwin Operations)
 
 - **Rebuild system:** `bash apps/build-switch-darwin` (auto-detects hostname)
-- **Rebuild specific host:** `bash apps/build-switch-darwin macbook-pro`
-- **Bootstrap fresh Mac:** `bash apps/bootstrap-darwin`
+- **Rebuild specific host:** `bash apps/build-switch-darwin macbook-pro` (or `mac-mini`). Both run `sudo darwin-rebuild`, which nix-darwin 25.11 requires.
+- **Bootstrap fresh Mac:** `bash apps/bootstrap-darwin <host>` (default `macbook-pro`)
 - **Dry-build:** `darwin-rebuild build --flake ~/nix-config#macbook-pro`
 - **Homebrew casks:** Auto-updated on every `darwin-rebuild switch`
 
@@ -98,7 +99,7 @@ All `sudo` commands are passwordless for the wheel-group user.
 - **Homebrew required:** Must be installed before `darwin-rebuild switch`. Bootstrap handles this.
 - **stateVersion is integer:** nix-darwin uses `system.stateVersion = 6` (not a string).
 - **No auto-upgrade:** Darwin requires manual rebuilds (no equivalent to `system.autoUpgrade`).
-- **Touch ID sudo in tmux:** Requires `pam-reattach`. Installed by `modules/darwin/core.nix`.
+- **Touch ID sudo in tmux:** Requires `pam-reattach`. Installed by `modules/darwin/workstation.nix`.
 - **nix flake check:** Must use `--system x86_64-linux` on NixOS or `--system aarch64-darwin` on Mac.
 - **Store optimization:** `auto-optimise-store` is disabled on Darwin (corrupts store). Run `nix store optimise` manually if store grows large.
 - **trusted-users:** The unprivileged user is in `trusted-users` for passwordless darwin-rebuild. This is a security tradeoff — see `modules/shared/nix.nix`.

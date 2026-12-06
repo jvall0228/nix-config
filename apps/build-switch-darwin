@@ -13,5 +13,6 @@ if [[ ! "$HOST" =~ ^[a-zA-Z0-9_-]+$ ]]; then
 fi
 
 echo "Building Darwin configuration for '$HOST'..."
-darwin-rebuild switch --flake "$FLAKE_DIR#$HOST"
+# nix-darwin 25.11 activates as root.
+sudo darwin-rebuild switch --flake "$FLAKE_DIR#$HOST"
 echo "Switch complete."

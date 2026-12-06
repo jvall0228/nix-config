@@ -1,6 +1,7 @@
-{ ... }:
+{ lib, headless ? false, ... }:
 {
-  imports = [
+  # Aerospace is a GUI tiling WM: skip its config on headless Macs (mac-mini).
+  imports = lib.optionals (!headless) [
     ./aerospace.nix
   ];
 
